@@ -1,65 +1,171 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useEffect } from "react";
+import AddSubreddit from "@/components/AddSubreddit";
+import SubredditPanel from "@/components/SubredditPanel";
+
+const DEFAULT_SUBREDDITS = ["AynThor"];
+const STORAGE_KEY = "reddit-exe-subreddits";
+
+export default function Dashboard() {
+  const [subreddits, setSubreddits] = useState<string[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSubreddits(parsed);
+        } else {
+          setSubreddits(DEFAULT_SUBREDDITS);
+        }
+      } else {
+        setSubreddits(DEFAULT_SUBREDDITS);
+      }
+    } catch {
+      setSubreddits(DEFAULT_SUBREDDITS);
+    }
+    setMounted(true);
+  }, []);
+
+  // Persist to localStorage whenever list changes
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(subreddits));
+    } catch {
+      // silently fail if storage unavailable
+    }
+  }, [subreddits, mounted]);
+
+  function handleAdd(name: string) {
+    // Normalize to lowercase so case comparisons are consistent
+    setSubreddits((prev) => [...prev, name.toLowerCase()]);
+  }
+
+  function handleRemove(name: string) {
+    setSubreddits((prev) => prev.filter((s) => s.toLowerCase() !== name.toLowerCase()));
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-[#070a07] text-[#39ff14] flex flex-col">
+      {/* ============ HEADER ============ */}
+      <header className="relative px-6 pt-8 pb-6 border-b-[3px] border-[#39ff14]">
+        {/* Corner decorations */}
+        <div
+          className="absolute top-3 left-3 text-[9px] text-[rgba(57,255,20,0.3)] leading-none select-none"
+          aria-hidden="true"
+        >
+          {`╔══╗`}
+          <br />
+          {`║  ║`}
+          <br />
+          {`╚══╝`}
+        </div>
+        <div
+          className="absolute top-3 right-3 text-[9px] text-[rgba(57,255,20,0.3)] leading-none select-none text-right"
+          aria-hidden="true"
+        >
+          {`╔══╗`}
+          <br />
+          {`║  ║`}
+          <br />
+          {`╚══╝`}
+        </div>
+
+        <div className="flex flex-col items-center gap-3 text-center">
+          {/* Big title */}
+          <div className="relative">
+            <h1 className="text-[20px] sm:text-[28px] text-[#39ff14] glow-green tracking-widest leading-none">
+              REDDIT.EXE
+            </h1>
+          </div>
+
+          {/* Version */}
+          <p className="text-[9px] text-[#ffb700] tracking-widest">
+            v0.1.0 &nbsp;—&nbsp; SUBREDDIT MONITOR
           </p>
+
+          {/* Blinking sub-line */}
+          <p className="text-[8px] text-[rgba(57,255,20,0.6)] tracking-widest blink">
+            PRESS ANY KEY TO CONTINUE
+          </p>
+
+          {/* Stats */}
+          {mounted && (
+            <div className="flex items-center gap-6 mt-2">
+              <span className="text-[9px] text-[#00e5ff]">
+                SUBS: [{subreddits.length}]
+              </span>
+              <span className="text-[9px] text-[rgba(57,255,20,0.5)]">//</span>
+              <span className="text-[9px] text-[rgba(57,255,20,0.6)]">
+                SYSTEM ONLINE
+              </span>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+      </header>
+
+      {/* ============ MAIN ============ */}
+      <main className="flex-1 px-4 sm:px-6 py-6 flex flex-col gap-6">
+        {/* Add subreddit form */}
+        <div className="max-w-lg">
+          {mounted && (
+            <AddSubreddit
+              onAdd={handleAdd}
+              existingSubreddits={subreddits}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          )}
         </div>
+
+        {/* Subreddit grid */}
+        {mounted && subreddits.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-24 gap-4">
+            <p className="text-[11px] text-[rgba(57,255,20,0.5)] text-center">
+              NO SUBREDDITS LOADED
+            </p>
+            <p className="text-[9px] text-[rgba(57,255,20,0.3)] text-center">
+              ADD ONE ABOVE TO BEGIN MONITORING
+            </p>
+            <span className="text-[28px] text-[rgba(57,255,20,0.2)] blink">
+              █
+            </span>
+          </div>
+        )}
+
+        {mounted && subreddits.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {subreddits.map((sub) => (
+              <SubredditPanel key={sub} name={sub} onRemove={handleRemove} />
+            ))}
+          </div>
+        )}
+
+        {/* Loading skeleton before mount */}
+        {!mounted && (
+          <div className="flex items-center justify-center py-24">
+            <span className="text-[11px] text-[rgba(57,255,20,0.5)] blink">
+              BOOTING...
+            </span>
+          </div>
+        )}
       </main>
+
+      {/* ============ FOOTER ============ */}
+      <footer className="px-6 py-4 border-t-[2px] border-[rgba(57,255,20,0.3)] flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span className="text-[8px] text-[rgba(57,255,20,0.4)] tracking-wider">
+          (C) 2026 REDDIT.EXE // ALL RIGHTS RESERVED
+        </span>
+        <span
+          className="text-[8px] text-[rgba(57,255,20,0.25)] select-none"
+          aria-hidden="true"
+        >
+          ░▒▓█ SIGNAL STRONG █▓▒░
+        </span>
+      </footer>
     </div>
   );
 }
